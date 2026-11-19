@@ -54,7 +54,7 @@ struct PrivacyView: View {
                         networkChanged = false
                         Task { await model.applyNetworkPrivacy() }
                     }
-                    .bold()
+                    .font(.body.bold())
                 }
             } header: {
                 Text("Adresse IP")

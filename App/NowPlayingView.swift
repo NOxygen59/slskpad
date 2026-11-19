@@ -53,7 +53,7 @@ struct NowPlayingView: View {
     @State private var showEQ = false
 
     var body: some View {
-        NavigationStack {
+        CompatStack {
             GeometryReader { geo in
                 let wide = geo.size.width > 700
                 HStack(alignment: .top, spacing: 30) {
@@ -226,7 +226,7 @@ struct EqualizerView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatStack {
             VStack(spacing: 24) {
                 Toggle("Égaliseur", isOn: $player.eqEnabled).font(.headline)
                 ScrollView(.horizontal, showsIndicators: false) {

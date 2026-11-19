@@ -82,7 +82,7 @@ struct TransfersView: View {
     private func menu(for t: Transfer) -> some View {
         if t.state == .completed, let url = t.localURL {
             Button { preview = url } label: { Label("Écouter / Aperçu", systemImage: "play.circle") }
-            ShareLink(item: url) { Label("Partager…", systemImage: "square.and.arrow.up") }
+            ShareButton(url: url) { Label("Partager…", systemImage: "square.and.arrow.up") }
         }
         if t.state.canRetry, t.direction == .download {
             Button { model.retry(t.id) } label: { Label("Réessayer", systemImage: "arrow.clockwise") }

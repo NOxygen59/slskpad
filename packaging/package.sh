@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds Slskpad for iOS 16+ and packages it.
+# Builds Slskpad for iOS 15+ (iPad and iPhone) and packages it.
 #
-#   packaging/package.sh               -> dist/Slskpad-<version>-ios16.tipa (TrollStore)
+#   packaging/package.sh               -> dist/Slskpad-<version>-ios15.tipa (TrollStore)
 #   packaging/package.sh --simulator   -> dist/simulator/Slskpad.app
 #
 # Needs Xcode. No Xcode project: the protocol (Sources/SoulseekKit), the music library
@@ -13,9 +13,9 @@ VERSION=1.0.0
 SIMULATOR=0
 [ "${1:-}" = "--simulator" ] && SIMULATOR=1
 if [ "$SIMULATOR" = 1 ]; then
-  SDK=iphonesimulator; TARGET=arm64-apple-ios16.0-simulator; PLATFORM=iPhoneSimulator
+  SDK=iphonesimulator; TARGET=arm64-apple-ios15.0-simulator; PLATFORM=iPhoneSimulator
 else
-  SDK=iphoneos; TARGET=arm64-apple-ios16.0; PLATFORM=iPhoneOS
+  SDK=iphoneos; TARGET=arm64-apple-ios15.0; PLATFORM=iPhoneOS
 fi
 
 STAGE="$(mktemp -d)"
@@ -45,7 +45,7 @@ if [ "$SIMULATOR" = 1 ]; then
 fi
 codesign --force --sign - --timestamp=none --entitlements packaging/entitlements.plist "$APP"
 mkdir -p dist
-OUT="$ROOT/dist/Slskpad-$VERSION-ios16.tipa"
+OUT="$ROOT/dist/Slskpad-$VERSION-ios15.tipa"
 rm -f "$OUT"
 (cd "$STAGE" && zip -qry "$OUT" Payload)
 echo "$OUT"

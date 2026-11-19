@@ -51,17 +51,11 @@ struct MessagesView: View {
         .toolbar {
             Button { newChat = true } label: { Label("Nouvelle conversation", systemImage: "square.and.pencil") }
         }
-        .alert("Écrire à…", isPresented: $newChat) {
-            TextField("Pseudo", text: $newUser)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Ouvrir") {
-                let user = newUser.trimmingCharacters(in: .whitespaces)
-                if !user.isEmpty { model.openChat(with: user) }
-                newUser = ""
-            }
-            Button("Annuler", role: .cancel) { newUser = "" }
-        }
+        .textFieldAlert("Écrire à…", isPresented: $newChat, text: $newUser, placeholder: "Pseudo", confirm: "Ouvrir", plainText: true) {
+            let user = newUser.trimmingCharacters(in: .whitespaces)
+            if !user.isEmpty { model.openChat(with: user) }
+            newUser = ""
+        } onCancel: { newUser = "" }
     }
 
     private func lastDate(_ user: String) -> Date {
@@ -107,14 +101,13 @@ struct ChatView: View {
                     }
                     .padding()
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .compatDismissKeyboardInteractively()
                 .onAppear { scrollToEnd(proxy) }
                 .onChange(of: model.conversations[user]?.count ?? 0) { _ in scrollToEnd(proxy) }
             }
             Divider()
             HStack(spacing: 10) {
-                TextField("Message à \(user)", text: $text, axis: .vertical)
-                    .lineLimit(1...5)
+                GrowingTextField(title: "Message à \(user)", text: $text, lines: 1...5)
                     .focused($focused)
                     .onSubmit(send)
                     .padding(10)
@@ -199,8 +192,7 @@ struct SettingsView: View {
                 Button("Se déconnecter", role: .destructive) { confirmLogout = true }
             }
             Section {
-                TextField("Description", text: $model.settings.userDescription, axis: .vertical)
-                    .lineLimit(2...6)
+                GrowingTextField(title: "Description", text: $model.settings.userDescription, lines: 2...6)
             } header: {
                 Text("Profil")
             } footer: {

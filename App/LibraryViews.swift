@@ -228,7 +228,7 @@ struct TrackMenu: View {
         Divider()
         Button { nav.album = track.albumKey } label: { Label("Voir l'album", systemImage: "square.stack") }
         Button { nav.artist = track.displayArtist } label: { Label("Voir l'artiste", systemImage: "music.mic") }
-        ShareLink(item: library.url(for: track)) { Label("Partager le fichier…", systemImage: "square.and.arrow.up") }
+        ShareButton(url: library.url(for: track)) { Label("Partager le fichier…", systemImage: "square.and.arrow.up") }
         Divider()
         Button(role: .destructive) { nav.confirmDelete = track } label: { Label("Supprimer le fichier", systemImage: "trash") }
     }
@@ -496,7 +496,7 @@ struct GroupEditor: View {
     private let symbols = ["🎧", "🔥", "🌙", "☀️", "🎹", "🎸", "🥁", "🎷", "💿", "🌊", "🪩", "⚡️", "🌿", "🖤", "❤️", "🇫🇷"]
 
     var body: some View {
-        NavigationStack {
+        CompatStack {
             Form {
                 Section("Nom") {
                     TextField("French touch, Chill du dimanche…", text: $name)
@@ -639,18 +639,17 @@ struct PlaylistTracksView: View {
         .listStyle(.plain)
         .navigationTitle(current?.name ?? title)
         .toolbar {
-            if let current {
-                ToolbarItemGroup(placement: .primaryAction) {
+            // The `if` stays inside the group: an optional ToolbarContent needs iOS 16.
+            ToolbarItemGroup(placement: .primaryAction) {
+                if let current {
                     Button { adding = true } label: { Label("Ajouter des morceaux", systemImage: "plus") }
                     Button { newName = current.name; renaming = true } label: { Label("Renommer", systemImage: "pencil") }
                     EditButton()
                 }
             }
         }
-        .alert("Renommer la playlist", isPresented: $renaming) {
-            TextField("Nom", text: $newName)
-            Button("OK") { if let id = playlistID { library.rename(id, to: newName) } }
-            Button("Annuler", role: .cancel) {}
+        .textFieldAlert("Renommer la playlist", isPresented: $renaming, text: $newName, placeholder: "Nom", confirm: "OK") {
+            if let id = playlistID { library.rename(id, to: newName) }
         }
         .sheet(isPresented: $adding) {
             if let id = playlistID { TrackPicker(playlistID: id) }
@@ -667,7 +666,7 @@ struct TrackPicker: View {
     @State private var picked: [String] = []
 
     var body: some View {
-        NavigationStack {
+        CompatStack {
             List(library.search(filter).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) { track in
                 Button {
                     if let i = picked.firstIndex(of: track.id) { picked.remove(at: i) } else { picked.append(track.id) }
