@@ -51,18 +51,31 @@ struct NowPlayingView: View {
     @State private var scrubbing: Double?
     @State private var showQueue = true
     @State private var showEQ = false
+    @State private var queueSheet = false
+    @State private var wide = true
 
     var body: some View {
         CompatStack {
             GeometryReader { geo in
-                let wide = geo.size.width > 700
-                HStack(alignment: .top, spacing: 30) {
-                    controls(width: wide ? min(geo.size.width * 0.5, 520) : geo.size.width - 40)
-                    if wide && showQueue {
-                        QueueView().frame(maxWidth: .infinity)
+                let wide = geo.size.width > 700 && geo.size.height > 600
+                if wide {
+                    HStack(alignment: .top, spacing: 30) {
+                        controls(width: min(geo.size.width * 0.5, 520), cover: min(geo.size.width * 0.5, 520), compact: false)
+                        if showQueue {
+                            QueueView().frame(maxWidth: .infinity)
+                        }
                     }
+                    .padding(20)
+                    .onAppear { self.wide = true }
+                } else {
+                    // iPhone: everything scrolls, the cover no taller than about 40 % of the screen.
+                    ScrollView {
+                        controls(width: geo.size.width - 40, cover: min(geo.size.width - 40, geo.size.height * 0.42), compact: true)
+                            .frame(maxWidth: .infinity)
+                            .padding(20)
+                    }
+                    .onAppear { self.wide = false }
                 }
-                .padding(20)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -71,18 +84,26 @@ struct NowPlayingView: View {
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { showEQ = true } label: { Label("Égaliseur", systemImage: "slider.vertical.3") }
-                    Button { showQueue.toggle() } label: { Label("File d'attente", systemImage: "list.bullet") }
+                    Button { if wide { showQueue.toggle() } else { queueSheet = true } } label: { Label("File d'attente", systemImage: "list.bullet") }
                 }
             }
             .sheet(isPresented: $showEQ) { EqualizerView() }
+            .sheet(isPresented: $queueSheet) {
+                CompatStack {
+                    QueueView()
+                        .padding(.horizontal)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { queueSheet = false } } }
+                }
+            }
         }
     }
 
     @ViewBuilder
-    private func controls(width: CGFloat) -> some View {
-        VStack(spacing: 22) {
+    private func controls(width: CGFloat, cover: CGFloat, compact: Bool) -> some View {
+        VStack(spacing: compact ? 14 : 22) {
             if let track = player.current {
-                Artwork(key: track.artworkKey, size: width, corner: 16)
+                Artwork(key: track.artworkKey, size: cover, corner: 16)
                     .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
                     .scaleEffect(player.isPlaying ? 1 : 0.92)
                     .animation(.spring(response: 0.4, dampingFraction: 0.7), value: player.isPlaying)
@@ -127,13 +148,13 @@ struct NowPlayingView: View {
                         Image(systemName: "shuffle").foregroundStyle(player.shuffled ? Color.accentColor : .secondary)
                     }
                     Spacer()
-                    Button { player.previous() } label: { Image(systemName: "backward.fill").font(.largeTitle) }
+                    Button { player.previous() } label: { Image(systemName: "backward.fill").font(compact ? .title : .largeTitle) }
                     Spacer()
                     Button { player.togglePlayPause() } label: {
-                        Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill").font(.system(size: 72))
+                        Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill").font(.system(size: compact ? 56 : 72))
                     }
                     Spacer()
-                    Button { player.next() } label: { Image(systemName: "forward.fill").font(.largeTitle) }
+                    Button { player.next() } label: { Image(systemName: "forward.fill").font(compact ? .title : .largeTitle) }
                     Spacer()
                     Button { player.cycleRepeat() } label: {
                         Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")

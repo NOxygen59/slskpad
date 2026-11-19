@@ -189,3 +189,25 @@ enum UIKitPresenter {
         present(UIActivityViewController(activityItems: [url], applicationActivities: nil))
     }
 }
+
+extension View {
+    /// Icon only on iPhone, title and icon on iPad.
+    @ViewBuilder func iconOnly(_ on: Bool) -> some View {
+        if on { labelStyle(.iconOnly) } else { labelStyle(.titleAndIcon) }
+    }
+}
+
+/// A VStack (leading) on iPhone, an HStack (bottom) on iPad.
+struct AdaptiveStack<Content: View>: View {
+    let vertical: Bool
+    let spacing: CGFloat
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if vertical {
+            VStack(alignment: .leading, spacing: spacing) { content }
+        } else {
+            HStack(alignment: .bottom, spacing: spacing) { content }
+        }
+    }
+}

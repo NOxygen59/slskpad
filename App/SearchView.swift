@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SearchView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
     @FocusState private var focused: Bool
 
@@ -41,7 +42,9 @@ struct SearchView: View {
             }
             .padding(10)
             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
-            Button("Rechercher", action: run)
+            Button(action: run) {
+                if sizeClass == .compact { Image(systemName: "magnifyingglass") } else { Text("Rechercher") }
+            }
                 .buttonStyle(.borderedProminent)
                 .disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || !model.isOnline)
             // ⌘F: back to the search field from anywhere in the screen.
@@ -174,10 +177,11 @@ struct SearchResultsView: View {
     @State private var filter = ResultFilter()
     @State private var groups: [ResultGroup] = []
     @State private var collapsed: Set<String> = []
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(spacing: 0) {
-            filterBar
+            if sizeClass == .compact { compactFilterBar } else { filterBar }
             if groups.isEmpty {
                 VStack(spacing: 12) {
                     Spacer()
@@ -214,19 +218,7 @@ struct SearchResultsView: View {
             .frame(maxWidth: 280)
             Toggle("Sans perte", isOn: $filter.losslessOnly).toggleStyle(.button)
             Toggle("Créneau libre", isOn: $filter.freeSlotOnly).toggleStyle(.button)
-            Menu {
-                Picker("Débit minimum", selection: $filter.minBitrate) {
-                    Text("Tous").tag(0)
-                    Text("≥ 192 kbps").tag(192)
-                    Text("≥ 256 kbps").tag(256)
-                    Text("≥ 320 kbps").tag(320)
-                }
-                Picker("Trier par", selection: $filter.sort) {
-                    ForEach(ResultFilter.Sort.allCases) { Text($0.rawValue).tag($0) }
-                }
-            } label: {
-                Label(filter.minBitrate > 0 ? "≥ \(filter.minBitrate)" : "Options", systemImage: "slider.horizontal.3")
-            }
+            optionsMenu
             Spacer()
             Text("\(groups.count) dossiers · \(tab.responses.count) utilisateurs")
                 .font(.caption)
@@ -234,6 +226,48 @@ struct SearchResultsView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+
+    /// iPhone: the filter field on its own line, the options under it scrolling sideways.
+    private var compactFilterBar: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.secondary)
+                TextField("Filtrer les résultats", text: $filter.text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            .padding(6)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Toggle("Sans perte", isOn: $filter.losslessOnly).toggleStyle(.button)
+                    Toggle("Créneau libre", isOn: $filter.freeSlotOnly).toggleStyle(.button)
+                    optionsMenu
+                    Text("\(groups.count) dossiers · \(tab.responses.count) utilisateurs")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+    }
+
+    private var optionsMenu: some View {
+        Menu {
+            Picker("Débit minimum", selection: $filter.minBitrate) {
+                Text("Tous").tag(0)
+                Text("≥ 192 kbps").tag(192)
+                Text("≥ 256 kbps").tag(256)
+                Text("≥ 320 kbps").tag(320)
+            }
+            Picker("Trier par", selection: $filter.sort) {
+                ForEach(ResultFilter.Sort.allCases) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            Label(filter.minBitrate > 0 ? "≥ \(filter.minBitrate)" : "Options", systemImage: "slider.horizontal.3")
+        }
     }
 
     private var list: some View {
@@ -314,9 +348,11 @@ struct ResultGroupHeader: View {
     let downloadAll: () -> Void
     let browse: () -> Void
     let message: () -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        HStack(spacing: 10) {
+        let compact = sizeClass == .compact
+        HStack(spacing: compact ? 8 : 10) {
             Button(action: toggle) {
                 Image(systemName: collapsed ? "chevron.right" : "chevron.down")
                     .font(.caption.bold())
@@ -341,11 +377,11 @@ struct ResultGroupHeader: View {
             Spacer()
             if group.slotFree {
                 Label("Libre", systemImage: "checkmark.circle.fill")
-                    .labelStyle(.titleAndIcon)
+                    .iconOnly(compact)
                     .font(.caption)
                     .foregroundStyle(.green)
             } else {
-                Label("File : \(group.queue)", systemImage: "hourglass")
+                Label(compact ? "\(group.queue)" : "File : \(group.queue)", systemImage: "hourglass")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -359,6 +395,7 @@ struct ResultGroupHeader: View {
             }
             Button(action: downloadAll) {
                 Label("Tout", systemImage: "arrow.down.circle.fill")
+                    .iconOnly(compact)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)

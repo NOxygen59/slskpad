@@ -88,6 +88,7 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var appLock: AppLock
     @Environment(\.scenePhase) private var phase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -97,6 +98,8 @@ struct RootView: View {
                 MainView()
             }
         }
+        // iPhone: buttons and toggles one size down.
+        .controlSize(sizeClass == .compact ? .small : .regular)
         // Nothing shows in the app switcher, nor before Face ID when the lock is on.
         .overlay {
             if appLock.locked || phase != .active {
@@ -294,6 +297,7 @@ struct LoginView: View {
     @State private var remember = true
     @State private var working = false
     @FocusState private var focus: Field?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     enum Field { case name, password }
 
@@ -333,7 +337,7 @@ struct LoginView: View {
                     .frame(maxWidth: 380)
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .controlSize(sizeClass == .compact ? .regular : .large)
                 .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
                 .keyboardShortcut(.defaultAction)
 
@@ -350,7 +354,7 @@ struct LoginView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 440)
             }
-            .padding(40)
+            .padding(sizeClass == .compact ? 20 : 40)
             .frame(maxWidth: .infinity)
         }
         .onAppear {

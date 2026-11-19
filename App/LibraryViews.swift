@@ -247,13 +247,16 @@ final class LibraryNavigation: ObservableObject {
 
 struct AlbumGridView: View {
     @EnvironmentObject var nav: LibraryNavigation
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let albums: [AlbumSummary]
 
     var body: some View {
+        // iPhone: two columns of 150 pt (170 leaves room for only one).
+        let size: CGFloat = sizeClass == .compact ? 150 : 170
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 18)], spacing: 22) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: size), spacing: sizeClass == .compact ? 12 : 18)], spacing: 22) {
                 ForEach(albums) { album in
-                    Button { nav.album = album.id } label: { AlbumCard(album: album) }
+                    Button { nav.album = album.id } label: { AlbumCard(album: album, size: size) }
                         .buttonStyle(.plain)
                 }
             }
@@ -265,10 +268,11 @@ struct AlbumGridView: View {
 struct AlbumCard: View {
     @EnvironmentObject var player: Player
     let album: AlbumSummary
+    var size: CGFloat = 170
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Artwork(key: album.artworkKey, size: 170, corner: 10)
+            Artwork(key: album.artworkKey, size: size, corner: 10)
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
                 .overlay(alignment: .bottomTrailing) {
                     Button { player.play(album.trackIDs) } label: {
@@ -279,7 +283,7 @@ struct AlbumCard: View {
             Text(album.title).font(.subheadline.weight(.semibold)).lineLimit(1)
             Text(album.year.map { "\(album.artist) · \($0)" } ?? album.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
-        .frame(width: 170)
+        .frame(width: size)
     }
 }
 
@@ -288,15 +292,17 @@ struct AlbumDetailView: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var nav: LibraryNavigation
     let albumID: String
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         if let album = library.album(albumID) {
             let tracks = library.tracks(album.trackIDs)
+            let compact = sizeClass == .compact
             List {
-                HStack(alignment: .bottom, spacing: 20) {
-                    Artwork(key: album.artworkKey, size: 200, corner: 12).shadow(radius: 8, y: 4)
+                AdaptiveStack(vertical: compact, spacing: compact ? 12 : 20) {
+                    Artwork(key: album.artworkKey, size: compact ? 160 : 200, corner: 12).shadow(radius: 8, y: 4)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(album.title).font(.title.bold())
+                        Text(album.title).font(compact ? .title2.bold() : .title.bold())
                         Button(album.artist) { nav.artist = album.artist }.font(.title3)
                         Text([album.year.map(String.init), "\(tracks.count) morceaux", Format.duration(UInt32(tracks.reduce(0) { $0 + $1.duration }))]
                             .compactMap { $0 }.joined(separator: " · "))

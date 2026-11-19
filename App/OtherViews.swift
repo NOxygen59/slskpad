@@ -7,9 +7,13 @@ struct MessagesView: View {
     @EnvironmentObject var model: AppModel
     @State private var newChat = false
     @State private var newUser = ""
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        // iPhone: the list of conversations, or one conversation, full width.
+        let compact = sizeClass == .compact
         HStack(spacing: 0) {
+            if !compact || model.openConversation == nil {
             List(selection: Binding(get: { model.openConversation }, set: { user in
                 model.openConversation = user
                 if let user { model.unread.remove(user) }
@@ -33,11 +37,12 @@ struct MessagesView: View {
                 }
             }
             .listStyle(.sidebar)
-            .frame(width: 280)
-            Divider()
+            .frame(maxWidth: compact ? .infinity : 280)
+            }
+            if !compact { Divider() }
             if let user = model.openConversation {
                 ChatView(user: user).id(user)
-            } else {
+            } else if !compact {
                 VStack(spacing: 12) {
                     Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 48)).foregroundStyle(.secondary)
                     Text("Aucune conversation ouverte").foregroundStyle(.secondary)
@@ -46,10 +51,18 @@ struct MessagesView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("Messages")
+        .navigationTitle(compact ? model.openConversation ?? "Messages" : "Messages")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(compact && model.openConversation != nil)
         .toolbar {
-            Button { newChat = true } label: { Label("Nouvelle conversation", systemImage: "square.and.pencil") }
+            ToolbarItem(placement: .navigationBarLeading) {
+                if compact && model.openConversation != nil {
+                    Button { model.openConversation = nil } label: { Label("Conversations", systemImage: "chevron.left") }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { newChat = true } label: { Label("Nouvelle conversation", systemImage: "square.and.pencil") }
+            }
         }
         .textFieldAlert("Écrire à…", isPresented: $newChat, text: $newUser, placeholder: "Pseudo", confirm: "Ouvrir", plainText: true) {
             let user = newUser.trimmingCharacters(in: .whitespaces)
